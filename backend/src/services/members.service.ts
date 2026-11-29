@@ -218,8 +218,27 @@ export async function list(
 ): Promise<{ data: MemberDto[]; meta: PaginationMeta }> {
   const normalize = (value?: string) => value?.trim().replace(/\s+/g, " ") || undefined;
   const search = normalize(filters.search);
+  const tokens = search ? search.split(/\s+/).filter(Boolean) : [];
   const passportHash =
     search && search.length >= 3 ? blindIndexPassport(search) : undefined;
+
+  // A passport can be typed as one token or split across several ("AC 3141592").
+  // Hash every contiguous token run and attach it to each token in that run so
+  // multi-word searches still respect AND across the other terms.
+  const passportTokenHashes: string[][] = tokens.map(() => []);
+  for (let start = 0; start < tokens.length; start += 1) {
+    let value = "";
+    for (let end = start; end < tokens.length; end += 1) {
+      value += tokens[end];
+      if (value.length < 3) continue;
+      const hash = blindIndexPassport(value);
+      for (let index = start; index <= end; index += 1) {
+        if (!passportTokenHashes[index].includes(hash)) {
+          passportTokenHashes[index].push(hash);
+        }
+      }
+    }
+  }
 
   const { rows, total } = await membersRepository.findMany({
     ...filters,
@@ -227,6 +246,7 @@ export async function list(
     product: normalize(filters.product),
     inviter: normalize(filters.inviter),
     passportHash,
+    passportTokenHashes,
   });
   return {
     data: rows.map((row) => toMemberDto(row, false)),

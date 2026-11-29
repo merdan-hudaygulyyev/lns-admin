@@ -121,6 +121,7 @@ export interface MemberListFilters {
   sortBy: "created_at" | "full_name" | "amount" | "registration_date";
   order: "asc" | "desc";
   passportHash?: string;
+  passportTokenHashes?: string[][];
 }
 
 export interface PaginationMeta {

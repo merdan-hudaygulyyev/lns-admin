@@ -62,14 +62,24 @@ const updateColumns: Record<keyof MemberInsert, string> = {
   image_paths: "image_paths",
 };
 
-function escapeLike(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+/** Escapes a literal value for use in a PostgreSQL case-insensitive regex. */
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Matches a term only when it starts a word, so `as` does not match `Tashkent`
+ * and `ac` does not match `Package`. Terms beginning with punctuation (for
+ * example `@example.com` or `+998`) are matched directly.
+ */
+function wordStartPattern(value: string): string {
+  const literal = escapeRegex(value);
+  return /^[\p{L}\p{N}]/u.test(value) ? `(^|[^[:alnum:]])${literal}` : literal;
 }
 
 function buildWhere(filters: MemberListFilters): { clause: string; params: unknown[] } {
   const conditions: string[] = [];
   const params: unknown[] = [];
-  const escape = "ESCAPE '\\'";
 
   if (filters.search) {
     const fields = [
@@ -86,20 +96,25 @@ function buildWhere(filters: MemberListFilters): { clause: string; params: unkno
       "official_site",
     ];
 
-    // Each whitespace-separated token must match at least one text column, so
-    // a partial term works and multi-word searches stay predictable.
+    // Each token must match at the start of a word in at least one text column,
+    // or match a passport blind index. Tokens are ANDed for predictable
+    // multi-word searches.
     const tokenGroups = filters.search
       .split(/\s+/)
       .filter(Boolean)
-      .map((token) => {
-        const termIndex = params.push(`%${escapeLike(token)}%`);
-        const ors = fields.map((field) => `${field} ILIKE $${termIndex} ${escape}`);
+      .map((token, index) => {
+        const patternIndex = params.push(wordStartPattern(token));
+        const ors = fields.map((field) => `${field} ~* $${patternIndex}`);
+        for (const tokenHash of filters.passportTokenHashes?.[index] ?? []) {
+          ors.push(`passport_hash = $${params.push(tokenHash)}`);
+        }
         return `(${ors.join(" OR ")})`;
       });
 
     if (tokenGroups.length) {
       let searchClause = `(${tokenGroups.join(" AND ")})`;
-      // Passport numbers are encrypted, so only an exact blind-index lookup works.
+      // Passport numbers are encrypted, so a full passport (optionally spaced
+      // or hyphenated) can only be found through its blind index.
       if (filters.passportHash) {
         const hashIndex = params.push(filters.passportHash);
         searchClause = `(${searchClause} OR passport_hash = $${hashIndex})`;
@@ -112,12 +127,10 @@ function buildWhere(filters: MemberListFilters): { clause: string; params: unkno
     conditions.push(`currency = $${params.push(filters.currency)}`);
   }
   if (filters.product) {
-    const termIndex = params.push(`%${escapeLike(filters.product)}%`);
-    conditions.push(`product ILIKE $${termIndex} ${escape}`);
+    conditions.push(`product ~* $${params.push(wordStartPattern(filters.product))}`);
   }
   if (filters.inviter) {
-    const termIndex = params.push(`%${escapeLike(filters.inviter)}%`);
-    conditions.push(`inviter ILIKE $${termIndex} ${escape}`);
+    conditions.push(`inviter ~* $${params.push(wordStartPattern(filters.inviter))}`);
   }
   if (filters.amountMin !== undefined) {
     conditions.push(`amount >= $${params.push(filters.amountMin)}`);
