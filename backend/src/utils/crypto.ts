@@ -42,6 +42,16 @@ export function blindIndexPassport(value: string): string {
     .digest("hex");
 }
 
+/** Hashes every passport prefix so partial searches never expose plaintext. */
+export function passportPrefixHashes(value: string): string[] {
+  const normalized = normalizePassport(value);
+  const hashes = new Set<string>();
+  for (let length = 2; length <= normalized.length; length += 1) {
+    hashes.add(blindIndexPassport(normalized.slice(0, length)));
+  }
+  return [...hashes];
+}
+
 /** List views only show the first character and last two characters. */
 export function maskPassport(value: string): string {
   const normalized = value.trim();

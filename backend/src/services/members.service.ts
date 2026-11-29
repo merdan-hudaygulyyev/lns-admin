@@ -10,7 +10,13 @@ import type {
   UpdateMemberInput,
 } from "../types";
 import { AppError } from "../utils/AppError";
-import { blindIndexPassport, decryptPassport, encryptPassport, maskPassport } from "../utils/crypto";
+import {
+  blindIndexPassport,
+  decryptPassport,
+  encryptPassport,
+  maskPassport,
+  passportPrefixHashes,
+} from "../utils/crypto";
 import * as imageService from "./image.service";
 
 type UploadedImage = Express.Multer.File;
@@ -188,6 +194,7 @@ export async function create(
       heir: input.heir,
       passport_number: encryptPassport(input.passportNumber),
       passport_hash: blindIndexPassport(input.passportNumber),
+      passport_prefix_hashes: passportPrefixHashes(input.passportNumber),
       birth_date: input.birthDate,
       secret_question: input.secretQuestion,
       secret_answer_hash: answerHash,
@@ -222,19 +229,20 @@ export async function list(
   const passportHash =
     search && search.length >= 3 ? blindIndexPassport(search) : undefined;
 
-  // A passport can be typed as one token or split across several ("AC 3141592").
-  // Hash every contiguous token run and attach it to each token in that run so
-  // multi-word searches still respect AND across the other terms.
-  const passportTokenHashes: string[][] = tokens.map(() => []);
+  // A passport can be typed as a prefix ("AC3") or split across tokens
+  // ("AC 314"). Single tokens match any prefix; multi-token runs only match
+  // the full concatenated value so unrelated extra terms still respect AND.
+  const passportPrefixHashesByToken: string[][] = tokens.map((token) =>
+    passportPrefixHashes(token),
+  );
   for (let start = 0; start < tokens.length; start += 1) {
-    let value = "";
-    for (let end = start; end < tokens.length; end += 1) {
+    let value = tokens[start];
+    for (let end = start + 1; end < tokens.length; end += 1) {
       value += tokens[end];
-      if (value.length < 3) continue;
       const hash = blindIndexPassport(value);
       for (let index = start; index <= end; index += 1) {
-        if (!passportTokenHashes[index].includes(hash)) {
-          passportTokenHashes[index].push(hash);
+        if (!passportPrefixHashesByToken[index].includes(hash)) {
+          passportPrefixHashesByToken[index].push(hash);
         }
       }
     }
@@ -246,7 +254,7 @@ export async function list(
     product: normalize(filters.product),
     inviter: normalize(filters.inviter),
     passportHash,
-    passportTokenHashes,
+    passportPrefixHashes: passportPrefixHashesByToken,
   });
   return {
     data: rows.map((row) => toMemberDto(row, false)),
@@ -329,6 +337,7 @@ export async function update(
   if (input.passportNumber !== undefined) {
     patch.passport_number = encryptPassport(input.passportNumber);
     patch.passport_hash = blindIndexPassport(input.passportNumber);
+    patch.passport_prefix_hashes = passportPrefixHashes(input.passportNumber);
   }
 
   try {

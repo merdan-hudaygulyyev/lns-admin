@@ -28,6 +28,7 @@ export interface MemberRow {
   heir: string;
   passport_number: string;
   passport_hash: string;
+  passport_prefix_hashes: string[];
   birth_date: string | Date;
   secret_question: string;
   secret_answer_hash: string;
@@ -121,7 +122,7 @@ export interface MemberListFilters {
   sortBy: "created_at" | "full_name" | "amount" | "registration_date";
   order: "asc" | "desc";
   passportHash?: string;
-  passportTokenHashes?: string[][];
+  passportPrefixHashes?: string[][];
 }
 
 export interface PaginationMeta {

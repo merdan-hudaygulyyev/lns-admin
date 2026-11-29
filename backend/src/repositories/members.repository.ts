@@ -9,6 +9,7 @@ export interface MemberInsert {
   heir: string;
   passport_number: string;
   passport_hash: string;
+  passport_prefix_hashes: string[];
   birth_date: string;
   secret_question: string;
   secret_answer_hash: string;
@@ -44,6 +45,7 @@ const updateColumns: Record<keyof MemberInsert, string> = {
   heir: "heir",
   passport_number: "passport_number",
   passport_hash: "passport_hash",
+  passport_prefix_hashes: "passport_prefix_hashes",
   birth_date: "birth_date",
   secret_question: "secret_question",
   secret_answer_hash: "secret_answer_hash",
@@ -105,8 +107,9 @@ function buildWhere(filters: MemberListFilters): { clause: string; params: unkno
       .map((token, index) => {
         const patternIndex = params.push(wordStartPattern(token));
         const ors = fields.map((field) => `${field} ~* $${patternIndex}`);
-        for (const tokenHash of filters.passportTokenHashes?.[index] ?? []) {
-          ors.push(`passport_hash = $${params.push(tokenHash)}`);
+        const prefixes = filters.passportPrefixHashes?.[index] ?? [];
+        if (prefixes.length) {
+          ors.push(`passport_prefix_hashes && $${params.push(prefixes)}::text[]`);
         }
         return `(${ors.join(" OR ")})`;
       });
@@ -190,13 +193,14 @@ export async function create(data: MemberInsert): Promise<MemberRow> {
   const result = await query<MemberRow>(
     `INSERT INTO members (
        username, password_hash, full_name, mother_name, heir,
-       passport_number, passport_hash, birth_date, secret_question,
+       passport_number, passport_hash, passport_prefix_hashes, birth_date,
+       secret_question,
        secret_answer_hash, email, pin_code_hash, phone, inviter, product,
        address, postal_index, official_site, registration_date, amount,
        currency, image_path, image_paths, created_at, updated_at
      ) VALUES (
        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-       $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, NOW(), NOW()
+       $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, NOW(), NOW()
      ) RETURNING *`,
     [
       data.username,
@@ -206,6 +210,7 @@ export async function create(data: MemberInsert): Promise<MemberRow> {
       data.heir,
       data.passport_number,
       data.passport_hash,
+      data.passport_prefix_hashes,
       data.birth_date,
       data.secret_question,
       data.secret_answer_hash,
