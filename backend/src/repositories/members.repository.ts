@@ -107,9 +107,9 @@ function buildWhere(filters: MemberListFilters): { clause: string; params: unkno
       .map((token, index) => {
         const patternIndex = params.push(wordStartPattern(token));
         const ors = fields.map((field) => `${field} ~* $${patternIndex}`);
-        const prefixes = filters.passportPrefixHashes?.[index] ?? [];
-        if (prefixes.length) {
-          ors.push(`passport_prefix_hashes && $${params.push(prefixes)}::text[]`);
+        const hashes = filters.passportHashesByToken?.[index] ?? [];
+        if (hashes.length) {
+          ors.push(`passport_prefix_hashes && $${params.push(hashes)}::text[]`);
         }
         return `(${ors.join(" OR ")})`;
       });

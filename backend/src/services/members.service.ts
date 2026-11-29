@@ -229,20 +229,21 @@ export async function list(
   const passportHash =
     search && search.length >= 3 ? blindIndexPassport(search) : undefined;
 
-  // A passport can be typed as a prefix ("AC3") or split across tokens
-  // ("AC 314"). Single tokens match any prefix; multi-token runs only match
-  // the full concatenated value so unrelated extra terms still respect AND.
-  const passportPrefixHashesByToken: string[][] = tokens.map((token) =>
-    passportPrefixHashes(token),
-  );
+  // Stored prefixes are hashes of the passport's prefixes. Hash only the exact
+  // typed token and let the array overlap decide whether it is a real prefix:
+  // "AC3" matches, but "ACA" does not. Multi-token runs hash only the full
+  // concatenated value so unrelated extra terms still respect AND.
+  const passportHashesByToken: string[][] = tokens.map((token) => [
+    blindIndexPassport(token),
+  ]);
   for (let start = 0; start < tokens.length; start += 1) {
     let value = tokens[start];
     for (let end = start + 1; end < tokens.length; end += 1) {
       value += tokens[end];
       const hash = blindIndexPassport(value);
       for (let index = start; index <= end; index += 1) {
-        if (!passportPrefixHashesByToken[index].includes(hash)) {
-          passportPrefixHashesByToken[index].push(hash);
+        if (!passportHashesByToken[index].includes(hash)) {
+          passportHashesByToken[index].push(hash);
         }
       }
     }
@@ -254,7 +255,7 @@ export async function list(
     product: normalize(filters.product),
     inviter: normalize(filters.inviter),
     passportHash,
-    passportPrefixHashes: passportPrefixHashesByToken,
+    passportHashesByToken,
   });
   return {
     data: rows.map((row) => toMemberDto(row, false)),

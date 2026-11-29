@@ -45,6 +45,12 @@ export function MembersPageContent() {
 
   const members = membersQuery.data?.data ?? [];
   const meta = membersQuery.data?.meta;
+  // Never show rows from the previous search while the debounced request or
+  // its fetch is still pending; otherwise a wrong term briefly looks valid.
+  const isInputPending =
+    searchInput.trim() !== search || filters !== debouncedFilters;
+  const isListPending =
+    membersQuery.isPending || isInputPending || membersQuery.isFetching;
 
   const applyFilters = (next: FilterValues) => {
     setFilters(next);
@@ -153,10 +159,10 @@ export function MembersPageContent() {
       </div>
 
       <div
-        className={`card overflow-hidden transition-opacity ${membersQuery.isFetching ? "opacity-70" : ""}`}
-        aria-busy={membersQuery.isFetching}
+        className="card overflow-hidden"
+        aria-busy={isListPending}
       >
-        {membersQuery.isPending ? (
+        {isListPending ? (
           <div className="space-y-3 p-5">
             {Array.from({ length: 6 }).map((_, index) => (
               <div key={index} className="flex items-center gap-4">
