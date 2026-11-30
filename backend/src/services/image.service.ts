@@ -1,10 +1,7 @@
-import fs from "fs/promises";
-import path from "path";
-import { env } from "../config/env";
 import { removeImage, saveImage, type SupportedImageExt } from "../utils/file";
 import { detectImageFormat } from "../utils/imageSignature";
 
-/** Writes the already-validated upload buffer under /backend/uploads. */
+/** Stores an already-validated upload in Supabase Storage or local uploads. */
 export async function storeMemberImage(file: Express.Multer.File): Promise<string> {
   const format = detectImageFormat(file.buffer);
   if (!format) {
@@ -17,7 +14,13 @@ export async function deleteMemberImage(publicPath: string | undefined): Promise
   await removeImage(publicPath);
 }
 
+/**
+ * Stored values are either local paths such as `/uploads/uuid.png` or full
+ * Supabase public URLs. Both are already safe to return to the frontend.
+ */
 export function imageUrl(publicPath: string): string {
-  // Stored value is already a public URL path such as /uploads/uuid.png.
-  return publicPath.startsWith("/") ? publicPath : `/${path.basename(publicPath)}`;
+  if (publicPath.startsWith("/") || /^https?:\/\//i.test(publicPath)) {
+    return publicPath;
+  }
+  return `/${publicPath.split("/").pop()}`;
 }

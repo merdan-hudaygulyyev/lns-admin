@@ -42,6 +42,16 @@ COOKIE_SAME_SITE=lax
 
 `COOKIE_DOMAIN` is empty for local development. For `admin.example.com` + `api.example.com`, set `COOKIE_DOMAIN=.example.com`. See the root README deployment section.
 
+Member images use the local `uploads/` directory by default. For hosts without a persistent disk (for example Render Free), set all three Supabase variables below and create a public bucket named `member-images`:
+
+```dotenv
+SUPABASE_URL=https://xxxxxxxx.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<service-role-key-from-supabase>
+SUPABASE_STORAGE_BUCKET=member-images
+```
+
+The service-role key is backend-only. Leave `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` empty to keep local uploads.
+
 ## API
 
 Base URL: `/api/v1`
@@ -75,8 +85,10 @@ birthFrom, birthTo, sortBy, order
 
 - Send one or more `images` file parts (the old single `image` part is still accepted).
 - `imageOrder` is a JSON string array describing the final gallery order:
-  - `existing:/uploads/uuid.png` keeps a saved image;
+  - `existing:/uploads/uuid.png` keeps a saved image (or the full Supabase public URL when Storage is enabled);
   - `new:0`, `new:1`, … refer to uploaded files in the order they were sent.
+
+Stored image paths are local `/uploads/...` paths, or full Supabase public URLs when Supabase Storage is configured. The frontend accepts both.
 - Omitted existing paths are removed; every new file must appear exactly once.
 - `image_path` stores the first image for list thumbnails; `image_paths` stores the ordered gallery.
 

@@ -27,10 +27,27 @@ const envSchema = z.object({
   UPLOAD_DIR: z.string().min(1).default("uploads"),
   MAX_FILE_SIZE_MB: z.coerce.number().int().positive().max(100).default(10),
   MAX_IMAGES_PER_MEMBER: z.coerce.number().int().min(1).max(100).default(20),
+  // Optional: when both are set, member images go to Supabase Storage instead
+  // of the local filesystem. Leave both unset for local Docker development.
+  SUPABASE_URL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().url().optional(),
+  ),
+  SUPABASE_SERVICE_ROLE_KEY: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  SUPABASE_STORAGE_BUCKET: z.string().min(1).default("member-images"),
   ADMIN_EMAIL: z.string().email().default("admin@example.com"),
   ADMIN_USERNAME: z.string().min(1).default("admin"),
   ADMIN_PASSWORD: z.string().min(8, "ADMIN_PASSWORD must be at least 8 characters"),
-});
+}).refine(
+  (value) => Boolean(value.SUPABASE_URL) === Boolean(value.SUPABASE_SERVICE_ROLE_KEY),
+  {
+    message: "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set together",
+    path: ["SUPABASE_URL"],
+  },
+);
 
 const parsed = envSchema.safeParse(process.env);
 
@@ -42,6 +59,9 @@ if (!parsed.success) {
 export const env = {
   ...parsed.data,
   isProduction: parsed.data.NODE_ENV === "production",
+  supabaseStorageEnabled: Boolean(
+    parsed.data.SUPABASE_URL && parsed.data.SUPABASE_SERVICE_ROLE_KEY,
+  ),
   corsOrigins: parsed.data.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
   uploadAbsoluteDir: path.resolve(process.cwd(), parsed.data.UPLOAD_DIR),
   maxFileSizeBytes: parsed.data.MAX_FILE_SIZE_MB * 1024 * 1024,
