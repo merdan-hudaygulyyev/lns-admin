@@ -1,11 +1,7 @@
-module.exports = (req, res) => {
-  res.statusCode = 200;
-  res.setHeader("content-type", "application/json");
-  res.end(JSON.stringify({
-    url: req.url,
-    originalUrl: req.originalUrl,
-    path: req.path,
-    method: req.method,
-    headers: req.headers,
-  }, null, 2));
-};
+const app = require("../dist/app").default;
+
+/**
+ * Vercel rewrites /api/(.*) to this function and keeps the original request URL,
+ * so the Express app can be invoked directly with the standard Node req/res pair.
+ */
+module.exports = (req, res) => app(req, res);
