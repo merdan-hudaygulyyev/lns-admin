@@ -74,9 +74,23 @@ export function MemberForm({ mode, member, memberId }: MemberFormProps) {
     const imagesSchema = yup
       .array<UploadImage>()
       .test("required", validation("imageRequired"), (value) => isEdit || (value?.length ?? 0) > 0)
-      .test("type", validation("imageType"), (value) =>
-        !value?.some((image) => image.file && !image.file.type.startsWith("image/")),
-      )
+      .test("type", validation("imageType"), (value) => {
+        const allowed = new Set([
+          "image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif", "image/apng",
+          "image/heif", "image/heic", "image/heic-sequence", "image/tiff", "image/tif",
+          "image/bmp", "image/x-ms-bmp", "image/x-icon", "image/vnd.microsoft.icon", "image/ico",
+          "image/x-win-bitmap", "image/svg+xml", "image/wmf", "image/x-wmf", "application/x-msmetafile",
+          "image/emf", "image/x-emf", "application/x-emf", "image/vnd.adobe.photoshop",
+          "application/x-photoshop", "application/photoshop", "image/x-xcf", "application/x-xcf",
+          "application/pdf", "image/avif",
+        ]);
+        const exts = /\.(jpe?g|png|webp|gif|apng|heif|heic|tif|tiff|bmp|ico|cur|svg|wmf|emf|psd|xcf|pdf|avif)$/i;
+        return !value?.some((image) => {
+          if (!image.file) return false;
+          const type = (image.file.type || "").toLowerCase().split(";")[0].trim();
+          return !(allowed.has(type) || exts.test(image.file.name));
+        });
+      })
       .test("size", validation("imageSize"), (value) =>
         !value?.some((image) => image.file && image.file.size > 10 * 1024 * 1024),
       );

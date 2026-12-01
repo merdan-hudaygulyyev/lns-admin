@@ -57,7 +57,7 @@ export function ImageDropzone({ images, error, onAdd, onRemove, onMove }: ImageD
           ref={inputRef}
           type="file"
           name="images"
-          accept="image/*,.heic,.heif,.avif,.tiff"
+          accept="image/*,.apng,.heif,.heic,.tif,.tiff,.ico,.cur,.wmf,.emf,.psd,.xcf,.pdf"
           multiple
           className="sr-only"
           onChange={(event) => addFiles(event.target.files)}
@@ -84,12 +84,19 @@ export function ImageDropzone({ images, error, onAdd, onRemove, onMove }: ImageD
               >
                 {src ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={src} alt={name} className="h-full w-full object-cover" />
-                ) : (
-                  <span className="grid h-full place-items-center px-2 text-center text-xs text-muted">
-                    {name}
-                  </span>
-                )}
+                  <img
+                    src={src}
+                    alt={name}
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.style.display = "none";
+                      e.currentTarget.nextElementSibling?.classList.remove("hidden");
+                    }}
+                  />
+                ) : null}
+                <span className={`${src ? "hidden" : "grid"} h-full place-items-center px-2 text-center text-xs text-muted`}>
+                  {name}
+                </span>
 
                 <span className="absolute left-2 top-2 rounded-md bg-black/60 px-2 py-0.5 text-xs text-white">
                   {index + 1}

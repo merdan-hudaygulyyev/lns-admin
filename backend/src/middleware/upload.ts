@@ -17,8 +17,9 @@ const upload = multer({
     fields: 31,
   },
   fileFilter: (_req, file, callback) => {
-    if (!ALLOWED_IMAGE_MIME_TYPES.has(file.mimetype)) {
-      callback(AppError.unprocessable("Unsupported image type", { images: "Unsupported image type" }));
+    const mime = (file.mimetype || "").toLowerCase().split(";")[0].trim();
+    if (mime && mime !== "application/octet-stream" && !ALLOWED_IMAGE_MIME_TYPES.has(mime)) {
+      callback(AppError.unprocessable("Unsupported file type", { images: "Unsupported file type" }));
       return;
     }
     callback(null, true);

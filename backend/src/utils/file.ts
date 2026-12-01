@@ -6,27 +6,47 @@ import { supabaseStorage } from "../config/supabase";
 
 export type SupportedImageExt =
   | "jpg"
+  | "jpeg"
   | "png"
-  | "gif"
   | "webp"
-  | "avif"
-  | "bmp"
-  | "tiff"
-  | "svg"
+  | "gif"
+  | "apng"
+  | "heif"
   | "heic"
-  | "ico";
+  | "tif"
+  | "tiff"
+  | "bmp"
+  | "ico"
+  | "cur"
+  | "svg"
+  | "wmf"
+  | "emf"
+  | "psd"
+  | "xcf"
+  | "pdf"
+  | "avif";
 
 const contentTypes: Record<SupportedImageExt, string> = {
   jpg: "image/jpeg",
+  jpeg: "image/jpeg",
   png: "image/png",
-  gif: "image/gif",
   webp: "image/webp",
-  avif: "image/avif",
-  bmp: "image/bmp",
-  tiff: "image/tiff",
-  svg: "image/svg+xml",
+  gif: "image/gif",
+  apng: "image/apng",
+  heif: "image/heif",
   heic: "image/heic",
+  tif: "image/tiff",
+  tiff: "image/tiff",
+  bmp: "image/bmp",
   ico: "image/x-icon",
+  cur: "image/x-icon",
+  svg: "image/svg+xml",
+  wmf: "image/wmf",
+  emf: "image/emf",
+  psd: "image/vnd.adobe.photoshop",
+  xcf: "image/x-xcf",
+  pdf: "application/pdf",
+  avif: "image/avif",
 };
 
 export function publicPathToAbsolute(publicPath: string): string {
@@ -46,7 +66,7 @@ export function storageFilename(publicPath: string): string {
 }
 
 /**
- * Saves an image to Supabase Storage when configured, otherwise to the local
+ * Saves an image/file to Supabase Storage when configured, otherwise to the local
  * uploads directory. The returned value is what gets stored in the database.
  */
 export async function saveImage(
