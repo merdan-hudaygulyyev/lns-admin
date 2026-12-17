@@ -19,8 +19,6 @@ function toFormData(values: MemberFormValues): FormData {
     ["inviter", values.inviter],
     ["product", values.product],
     ["address", values.address],
-    ["postalIndex", values.postalIndex],
-    ["officialSite", values.officialSite],
     ["registrationDate", values.registrationDate],
     ["amount", values.amount],
     ["currency", values.currency],

@@ -92,7 +92,11 @@ export function normalizeImageExt(ext: SupportedImageExt): SupportedImageExt {
 export function mimeMatchesFormat(mime: string, format: ImageFormat): boolean {
   const normalized = mime.toLowerCase().split(";")[0].trim();
   if (!normalized || normalized === "application/octet-stream") return true;
-  const aliases = EXTRA_MIME_ALIASES[format.ext] ?? [format.mime];
+  // Always accept the format's own MIME type: browsers (e.g. Chrome, Safari)
+  // send JPEGs as `image/jpeg`, while the detected ext is "jpg" whose alias
+  // list only contained `image/jpg`, which wrongly rejected valid uploads
+  // with "Declared content type does not match the file signature".
+  const aliases = [...(EXTRA_MIME_ALIASES[format.ext] ?? []), format.mime];
   return aliases.includes(normalized);
 }
 

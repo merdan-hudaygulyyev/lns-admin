@@ -11,7 +11,16 @@ const phone = z
   .regex(/^\+[1-9]\d{6,14}$/, "Use international format, e.g. +905551234567");
 
 const email = z.string().trim().toLowerCase().email("Invalid email address").max(255);
-const officialSite = z.string().trim().url("Invalid URL").max(1000);
+// A member may now omit the official site (removed from the form); an empty
+// string is stored. A non-empty value must still be a valid URL.
+const officialSite = z
+  .string()
+  .trim()
+  .max(1000)
+  .refine(
+    (value) => value === "" || z.string().url("Invalid URL").safeParse(value).success,
+    "Invalid URL",
+  );
 const amount = z.coerce
   .number({ invalid_type_error: "Amount must be a number" })
   .positive("Amount must be greater than 0")
@@ -48,8 +57,10 @@ const createMemberSchema = z.object({
   inviter: z.string().trim().min(1).max(255),
   product: z.string().trim().min(1).max(255),
   address: z.string().trim().min(1).max(2000),
-  postalIndex: z.string().trim().min(1).max(30),
-  officialSite,
+  // Removed from the create/update member form: still stored for existing
+  // members, but clients may omit them, in which case an empty string is stored.
+  postalIndex: z.string().trim().max(30).optional().default(""),
+  officialSite: officialSite.optional().default(""),
   registrationDate: dateString,
   amount,
   currency: z.enum(["TL", "USD"]),

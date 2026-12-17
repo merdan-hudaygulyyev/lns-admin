@@ -55,8 +55,6 @@ export function MemberForm({ mode, member, memberId }: MemberFormProps) {
             inviter: member.inviter,
             product: member.product,
             address: member.address,
-            postalIndex: member.postalIndex,
-            officialSite: member.officialSite,
             registrationDate: member.registrationDate,
             amount: String(member.amount),
             currency: member.currency,
@@ -117,8 +115,6 @@ export function MemberForm({ mode, member, memberId }: MemberFormProps) {
       inviter: yup.string().required(required(fields("inviter"))).max(255, max(fields("inviter"), 255)),
       product: yup.string().required(required(fields("product"))).max(255, max(fields("product"), 255)),
       address: yup.string().required(required(fields("address"))).max(2000, max(fields("address"), 2000)),
-      postalIndex: yup.string().required(required(fields("postalIndex"))).max(30, max(fields("postalIndex"), 30)),
-      officialSite: yup.string().required(required(fields("officialSite"))).url(validation("url")),
       registrationDate: yup.string().required(required(fields("registrationDate"))).matches(/^\d{4}-\d{2}-\d{2}$/, validation("date")),
       amount: yup
         .string()
@@ -235,7 +231,7 @@ export function MemberForm({ mode, member, memberId }: MemberFormProps) {
           <div className="grid gap-4 sm:grid-cols-2">
             {textField("username", { autoComplete: "username" })}
             {textField("password", {
-              type: "password",
+              type: "text",
               hint: isEdit ? t("passwordHint") : undefined,
               autoComplete: "new-password",
             })}
@@ -250,13 +246,13 @@ export function MemberForm({ mode, member, memberId }: MemberFormProps) {
             {textField("passportNumber")}
             {textField("birthDate", { type: "date" })}
             {textField("secretQuestion")}
-            {textField("secretAnswer", { type: "password", hint: isEdit ? t("secretHint") : undefined })}
+            {textField("secretAnswer", { type: "text", hint: isEdit ? t("secretHint") : undefined })}
           </div>
         </Card>
 
         <Card title={t("sections.security")}>
           <div className="grid gap-4 sm:grid-cols-2">
-            {textField("pinCode", { type: "password", hint: isEdit ? t("pinHint") : undefined })}
+            {textField("pinCode", { type: "text", hint: isEdit ? t("pinHint") : undefined })}
             <p className="self-end text-xs text-muted">{t("editSubtitle")}</p>
           </div>
         </Card>
@@ -268,8 +264,6 @@ export function MemberForm({ mode, member, memberId }: MemberFormProps) {
             {textField("inviter")}
             {textField("product")}
             <div className="sm:col-span-2">{textField("address")}</div>
-            {textField("postalIndex")}
-            {textField("officialSite", { type: "url", placeholder: "https://example.com" })}
           </div>
         </Card>
 

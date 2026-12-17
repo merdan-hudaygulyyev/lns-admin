@@ -94,8 +94,6 @@ export interface MemberFormValues {
   inviter: string;
   product: string;
   address: string;
-  postalIndex: string;
-  officialSite: string;
   registrationDate: string;
   amount: string;
   currency: Currency;
@@ -118,8 +116,6 @@ export const EMPTY_MEMBER_FORM: MemberFormValues = {
   inviter: "",
   product: "",
   address: "",
-  postalIndex: "",
-  officialSite: "",
   registrationDate: "",
   amount: "",
   currency: "TL",
